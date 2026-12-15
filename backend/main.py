@@ -8,13 +8,22 @@ Routes are separated per role, each behind its own APIRouter:
     analyst  GET  /api/analyst/report, /api/analyst/data-quality,
                                  /api/analyst/scalability, /api/analyst/compute,
                                  /api/analyst/predictions
+    camera   GET  /api/camera/log, /api/camera/images, /api/camera/status
+             POST /api/camera/start, /api/camera/stop   (analyst)
+    yangon   GET  /api/yangon/config, /api/yangon/map, /api/yangon/cameras,
+                  /api/yangon/township-stats, /api/yangon/camera-stats,
+                  /api/yangon/history
+             POST/PUT/DELETE /api/yangon/cameras, /api/yangon/townships,
+                  /api/yangon/areas   (admin)
     admin    GET/POST /api/admin/users,  PUT /api/admin/users/{username}/role,
                                  DELETE /api/admin/users/{username}
 
 Run from the project root:
     python -m uvicorn backend.main:app --host 127.0.0.1 --port 8050
 """
+import asyncio
 import json
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -37,10 +46,16 @@ from .auth import (
 )
 from contextlib import asynccontextmanager
 
+from .camera_manager import CAMERA_CAPTURE
 from .live import router as live_router, ws_router as live_ws_router, start_simulator
+from .yangon import router as yangon_router
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "frontend"
+SNAPSHOTS_DIR = ROOT / "snapshots"
+CAMERA_LOG_PATH = SNAPSHOTS_DIR / "ivcam_live.jsonl"
+CAMERA_FALLBACK_LOG = SNAPSHOTS_DIR / "camera_log.jsonl"
+CAMERA_IMAGES_DIR = SNAPSHOTS_DIR / "images"
 REPORT_PATH = ROOT / "traffic_analytics_report.json"
 RAW_CSV_PATH = ROOT / "data" / "raw" / "METR-LA.csv"
 PREDICTIONS_PATH = ROOT / "predictions_sample.json"
@@ -48,7 +63,10 @@ PREDICTIONS_PATH = ROOT / "predictions_sample.json"
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     await start_simulator()
-    yield
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(CAMERA_CAPTURE.stop)
 
 
 app = FastAPI(
@@ -64,6 +82,8 @@ public_router = APIRouter(prefix="/api")
 viewer_router = APIRouter(prefix="/api/viewer", dependencies=[Depends(require("viewer"))])
 analyst_router = APIRouter(prefix="/api/analyst", dependencies=[Depends(require("analyst"))])
 admin_router = APIRouter(prefix="/api/admin", dependencies=[Depends(require("admin"))])
+camera_router = APIRouter(prefix="/api/camera", dependencies=[Depends(require("viewer"))])
+camera_control_router = APIRouter(prefix="/api/camera", dependencies=[Depends(require("analyst"))])
 identity_router = APIRouter(prefix="/api", dependencies=[Depends(require("viewer"))])
 
 
@@ -80,6 +100,13 @@ class CreateUserRequest(BaseModel):
 
 class RoleUpdateRequest(BaseModel):
     role: str = Field(pattern="^(viewer|analyst|admin)$")
+
+
+class StartCaptureRequest(BaseModel):
+    cameras: Optional[list[int]] = None
+    lanes: int = Field(default=2, ge=1, le=6)
+    model: str = Field(default="yolo26n.pt", max_length=64)
+    conf: float = Field(default=0.35, ge=0.05, le=0.95)
 
 
 def _load_json(path: Path) -> dict:
@@ -229,6 +256,143 @@ def analyst_predictions(limit: int = Query(500, ge=1, le=5000)) -> dict:
     }
 
 
+# ---------------- Camera (live capture analysis) ----------------
+
+def _active_camera_log() -> Path:
+    if CAMERA_LOG_PATH.exists() and (CAMERA_LOG_PATH.stat().st_size > 0 or CAMERA_CAPTURE.running()):
+        return CAMERA_LOG_PATH
+    return CAMERA_FALLBACK_LOG
+
+
+def _load_camera_records(limit: int) -> list[dict]:
+    path = _active_camera_log()
+    if not path.exists():
+        return []
+    records: list[dict] = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return records[-limit:]
+
+
+@camera_router.get("/log")
+def camera_log(limit: int = Query(120, ge=1, le=2000)) -> dict:
+    path = _active_camera_log()
+    records = _load_camera_records(limit)
+    labels: list[float] = []
+    series = {k: [] for k in
+              ("active", "count_in", "count_out", "occupancy", "avg_speed_kmh", "density", "detections")}
+    congestion: Counter = Counter()
+    classes: Counter = Counter()
+
+    for rec in records:
+        cams = rec.get("cams", {}) or {}
+        labels.append(rec.get("elapsed_s", len(labels)))
+        traffics = [c.get("traffic", {}) or {} for c in cams.values()]
+        dets = [d for c in cams.values() for d in (c.get("detections", []) or [])]
+        speeds = [t.get("avg_speed_kmh", 0) or 0 for t in traffics if (t.get("avg_speed_kmh", 0) or 0) > 0]
+        series["active"].append(sum(t.get("active", 0) or 0 for t in traffics))
+        series["count_in"].append(sum(t.get("count_in", 0) or 0 for t in traffics))
+        series["count_out"].append(sum(t.get("count_out", 0) or 0 for t in traffics))
+        series["occupancy"].append(round(max([t.get("occupancy", 0) or 0 for t in traffics] or [0]), 2))
+        series["density"].append(round(max([t.get("traffic_density", 0) or 0 for t in traffics] or [0]), 2))
+        series["avg_speed_kmh"].append(round(sum(speeds) / len(speeds), 1) if speeds else 0.0)
+        series["detections"].append(len(dets))
+        for t in traffics:
+            congestion[t.get("congestion_level") or "unknown"] += 1
+        for d in dets:
+            classes[d.get("class") or "unknown"] += 1
+
+    latest_rec = records[-1] if records else None
+    cameras = []
+    if latest_rec:
+        for cid, c in (latest_rec.get("cams", {}) or {}).items():
+            cameras.append({
+                "id": cid,
+                "fps": round(c.get("fps", 0) or 0, 1),
+                "traffic": c.get("traffic", {}),
+                "detections": c.get("detections", []),
+            })
+
+    return {
+        "available": bool(records),
+        "path": str(path.relative_to(ROOT)) if path.exists() else str(path.name),
+        "count": len(records),
+        "latest": {
+            "ts": latest_rec.get("ts"),
+            "elapsed_s": latest_rec.get("elapsed_s"),
+            "weather": latest_rec.get("weather"),
+        } if latest_rec else None,
+        "cameras": cameras,
+        "labels": labels,
+        "series": series,
+        "congestion": dict(congestion),
+        "classes": dict(classes),
+    }
+
+
+@camera_router.get("/images")
+def camera_images(limit: int = Query(20, ge=1, le=200)) -> dict:
+    if not CAMERA_IMAGES_DIR.is_dir():
+        return {"available": False, "images": []}
+    files = sorted(CAMERA_IMAGES_DIR.glob("*.jpg"), key=lambda p: p.stat().st_mtime, reverse=True)[:limit]
+    images = [
+        {
+            "name": f.name,
+            "url": f"/snapshots/images/{f.name}",
+            "mtime": f.stat().st_mtime,
+            "size": f.stat().st_size,
+        }
+        for f in files
+    ]
+    return {"available": bool(images), "images": images}
+
+
+@camera_router.get("/status")
+def camera_status() -> dict:
+    return CAMERA_CAPTURE.status()
+
+
+@camera_control_router.post("/start")
+def camera_start(req: StartCaptureRequest) -> dict:
+    if req.cameras:
+        invalid = [c for c in req.cameras if c < 0 or c > 10]
+        if invalid:
+            raise HTTPException(status_code=400, detail=f"Invalid camera indices: {invalid}")
+    status = CAMERA_CAPTURE.start(req.cameras, req.lanes, req.model, req.conf)
+    if not status.get("running"):
+        raise HTTPException(
+            status_code=400,
+            detail=status.get("error") or "Camera capture failed to start",
+        )
+    return status
+
+
+@camera_control_router.post("/stop")
+def camera_stop() -> dict:
+    return CAMERA_CAPTURE.stop()
+
+
+@camera_control_router.delete("/images/{name}")
+def camera_delete_image(name: str) -> dict:
+    if not name or name != Path(name).name or not name.lower().endswith(".jpg"):
+        raise HTTPException(status_code=400, detail="Invalid image name")
+    path = CAMERA_IMAGES_DIR / name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Image not found")
+    try:
+        path.unlink()
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Cannot delete image: {exc}")
+    return {"deleted": name}
+
+
 # ---------------- Admin ----------------
 
 @admin_router.get("/users")
@@ -272,8 +436,14 @@ app.include_router(public_router)
 app.include_router(viewer_router)
 app.include_router(analyst_router)
 app.include_router(admin_router)
+app.include_router(camera_router)
+app.include_router(camera_control_router)
 app.include_router(live_router)
 app.include_router(live_ws_router)
+app.include_router(yangon_router)
+
+if SNAPSHOTS_DIR.is_dir():
+    app.mount("/snapshots", StaticFiles(directory=str(SNAPSHOTS_DIR)), name="snapshots")
 
 if FRONTEND_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

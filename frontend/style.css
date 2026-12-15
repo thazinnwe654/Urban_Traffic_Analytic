@@ -259,7 +259,10 @@ body:not(.authed) .footer { visibility: hidden; }
 
 .card[data-min-role] { position: relative; }
 .card.locked .chart,
-.card.locked .table-wrap {
+.card.locked .table-wrap,
+.card.locked .yangon-form,
+.card.locked .chip-list,
+.card.locked .yangon-inline-form {
   filter: blur(5px);
   opacity: 0.35;
   pointer-events: none;
@@ -317,6 +320,23 @@ body:not(.authed) .footer { visibility: hidden; }
   font-size: 12px;
 }
 .you { color: var(--accent); font-size: 11px; }
+
+/* ---------------- Live capture controls ---------------- */
+
+.capture-card { margin-bottom: 18px; }
+.capture-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.capture-controls .btn-primary { margin-top: 0; }
+.capture-controls .btn-danger { padding: 10px 16px; font-size: 13px; font-weight: 700; border-radius: 8px; }
+.capture-controls button:disabled { opacity: 0.45; cursor: not-allowed; }
+.capture-controls .muted { flex: 1; min-width: 200px; }
+
+.live-strip { margin-bottom: 14px; }
+.live-strip .capture-controls { margin-bottom: 12px; }
+.live-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; align-items: center; }
+.live-kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.live-kpi span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.live-kpi strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.live-thumb { width: 180px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); }
 
 /* ---------------- Live map page ---------------- */
 
@@ -396,3 +416,239 @@ input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
 a.btn-ghost { text-decoration: none; display: inline-block; }
 
 .vehicle { transition: none; }
+
+.feed-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .feed-grid { grid-template-columns: 1fr; } }
+
+.cam-frame {
+  background: #060a12;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.cam-frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #000;
+}
+.cam-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cam-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.gallery-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 10px;
+}
+.gallery-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+
+.image-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.image-gallery .empty { color: var(--muted); padding: 24px 0; text-align: center; grid-column: 1 / -1; }
+
+.gallery-item {
+  margin: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.gallery-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #000;
+}
+.gallery-item figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+}
+.gallery-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+.gallery-item .btn-danger { padding: 3px 8px; font-size: 11px; }
+.gallery-item .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------------- Yangon GPS traffic map ---------------- */
+
+#yangon-map-card { margin-bottom: 14px; }
+#yangon-history-card { margin-bottom: 14px; }
+
+.yangon-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.yangon-toolbar label {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.yangon-toolbar select,
+.yangon-toolbar input,
+.yangon-inline-form input {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  outline: none;
+}
+.yangon-toolbar select:focus,
+.yangon-toolbar input:focus,
+.yangon-inline-form input:focus { border-color: var(--accent); }
+.yangon-toolbar .btn-primary { margin-top: 0; padding: 7px 12px; }
+.yangon-toolbar .muted { margin-left: auto; }
+
+.yangon-map-wrap { position: relative; }
+.yangon-map {
+  height: 470px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background:
+    radial-gradient(900px 400px at 50% 0%, rgba(77, 163, 255, 0.12), transparent 70%),
+    #101827;
+  z-index: 1;
+}
+@media (max-width: 720px) { .yangon-map { height: 360px; } }
+
+.yangon-legend {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(14, 20, 32, 0.9);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11px;
+  pointer-events: none;
+}
+.yangon-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+.legend-dot.green { background: #43d9a3; box-shadow: 0 0 6px rgba(67, 217, 163, 0.65); }
+.legend-dot.yellow { background: #f7b955; box-shadow: 0 0 6px rgba(247, 185, 85, 0.65); }
+.legend-dot.red { background: #f07178; box-shadow: 0 0 6px rgba(240, 113, 120, 0.65); }
+.legend-dot.gray { background: #8fa1bf; }
+
+.yangon-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+
+.yangon-coord-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.yangon-coord-row label { margin-top: 10px; }
+.yangon-input,
+.yangon-coord-row input {
+  width: 100%;
+}
+.check-row {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 12px !important;
+  margin-top: 12px !important;
+}
+.check-row input { width: auto; }
+.yangon-form-actions { display: flex; gap: 8px; align-items: center; }
+.yangon-form-actions .btn-primary { margin-top: 14px; }
+.yangon-form-actions .btn-ghost { margin-top: 14px; padding: 10px 12px; }
+
+.yangon-subhead {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.chip-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11px;
+}
+.chip button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0;
+}
+.chip button:hover { color: var(--danger); }
+.yangon-inline-form { display: flex; gap: 8px; margin-top: 8px; }
+.yangon-inline-form input { flex: 1; min-width: 0; }
+
+.yangon-node-meta { color: var(--muted); font-size: 11px; }
+.yangon-popup { color: var(--text); min-width: 250px; }
+.yangon-popup h4 { margin: 0 0 8px; font-size: 13px; }
+.yangon-popup table { font-size: 12px; }
+.yangon-popup td { padding: 3px 5px; border-bottom: 1px solid rgba(38, 52, 79, 0.7); }
+.yangon-popup td:first-child { color: var(--muted); }
+.yangon-popup td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.leaflet-popup-content-wrapper { border-radius: 9px; }
+.leaflet-container { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+.leaflet-control-attribution { background: rgba(14, 20, 32, 0.8) !important; color: var(--muted) !important; }
+.leaflet-control-attribution a { color: var(--accent) !important; }

@@ -1,0 +1,53 @@
+{
+  "timezone": "Asia/Yangon",
+  "coordinate_system": "WGS84 (EPSG:4326)",
+  "gps_format": "Decimal Degrees",
+  "map": {
+    "location": "Yangon, Myanmar",
+    "center_lat": 16.8661,
+    "center_lon": 96.1951,
+    "zoom": 12,
+    "min_zoom": 9,
+    "max_zoom": 19,
+    "tile_url": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "attribution": "&copy; OpenStreetMap contributors"
+  },
+  "townships": [
+    "Kyauktada",
+    "Latha",
+    "Lanmadaw",
+    "Botahtaung",
+    "Pazundaung",
+    "Sanchaung",
+    "Kamayut",
+    "Hlaing",
+    "Tamwe",
+    "Yankin",
+    "Thingangyun",
+    "Mayangone",
+    "Insein",
+    "North Dagon",
+    "South Dagon"
+  ],
+  "location_categories": [
+    "Downtown Yangon",
+    "Sule Pagoda Area",
+    "Yangon City Hall Area",
+    "Botahtaung",
+    "Pazundaung",
+    "Lanmadaw",
+    "Latha",
+    "Kyauktada",
+    "Sanchaung",
+    "Kamayut",
+    "Hlaing",
+    "Tamwe",
+    "Thingangyun",
+    "Yankin",
+    "Mayangone",
+    "Insein",
+    "North Dagon",
+    "South Dagon"
+  ],
+  "cameras": []
+}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Camera Analytics · Urban Traffic Analytics</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="authed">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◉</span>
+      <div>
+        <h1>Live Camera Analytics</h1>
+        <p class="subtitle">iPhone iVCam + laptop webcam · YOLO26 vehicle detection</p>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span id="cam-pill" class="badge">…</span>
+      <span id="user-badge" class="badge user-badge">–</span>
+      <a href="/" class="btn-ghost">Dashboard</a>
+      <a href="/map.html" class="btn-ghost">Live Map</a>
+      <button id="logout-btn" class="btn-ghost" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="card capture-card">
+      <div class="card-head">
+        <h2>Live Capture Control</h2>
+        <span class="card-sub"><span id="capture-dot" class="dot"></span> <span id="capture-state">checking…</span></span>
+      </div>
+      <div class="capture-controls">
+        <button id="start-capture" class="btn-primary" type="button">Start iPhone + laptop capture</button>
+        <button id="stop-capture" class="btn-danger" type="button" disabled>Stop capture</button>
+        <span id="capture-detail" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="kpis" id="kpi-grid">
+      <div class="card kpi"><span class="kpi-label">Active Vehicles</span><span class="kpi-value" id="kpi-active">–</span><span class="kpi-hint" id="kpi-active-hint"></span></div>
+      <div class="card kpi"><span class="kpi-label">Count In</span><span class="kpi-value" id="kpi-in">–</span><span class="kpi-hint">cumulative</span></div>
+      <div class="card kpi"><span class="kpi-label">Count Out</span><span class="kpi-value" id="kpi-out">–</span><span class="kpi-hint">cumulative</span></div>
+      <div class="card kpi"><span class="kpi-label">Occupancy</span><span class="kpi-value" id="kpi-occ">–</span><span class="kpi-hint">% of frame</span></div>
+      <div class="card kpi"><span class="kpi-label">Avg Speed</span><span class="kpi-value" id="kpi-speed">–</span><span class="kpi-hint">km/h</span></div>
+      <div class="card kpi"><span class="kpi-label">Congestion</span><span class="kpi-value" id="kpi-cong">–</span><span class="kpi-hint" id="kpi-cong-hint"></span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Live Camera Feeds</h2>
+        <span class="card-sub"><span id="live-dot" class="dot"></span> <span id="live-status">waiting…</span></span>
+      </div>
+      <div class="feed-grid" id="feed-grid"></div>
+      <div class="cam-meta">
+        <span id="image-count">0 images</span>
+        <span id="image-latest">–</span>
+      </div>
+      <div class="gallery-head">
+        <h3>Snapshot Gallery</h3>
+        <span class="muted">delete unwanted frames</span>
+      </div>
+      <div class="image-gallery" id="image-gallery"></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card chart-card">
+        <div class="card-head">
+          <h2>Vehicles Over Time</h2>
+          <span class="card-sub">active · count in · detections</span>
+        </div>
+        <div id="chart-vehicles" class="chart"></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="card-head">
+          <h2>Occupancy &amp; Speed</h2>
+          <span class="card-sub">occupancy % · avg speed km/h</span>
+        </div>
+        <div id="chart-occupancy" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card chart-card">
+        <div class="card-head">
+          <h2>Congestion Distribution</h2>
+          <span class="card-sub">ticks per level in window</span>
+        </div>
+        <div id="chart-congestion" class="chart"></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="card-head">
+          <h2>Vehicle Classes</h2>
+          <span class="card-sub">detections by class in window</span>
+        </div>
+        <div id="chart-classes" class="chart"></div>
+      </div>
+    </section>
+
+    <div id="cam-error" class="error-banner hidden"></div>
+  </main>
+
+  <footer class="footer">
+    <span>Data: <code id="data-path">snapshots/ivcam_live.jsonl</code> · auto-refresh while capture is running</span>
+    <span class="muted">All detected camera feeds refresh every second while capture is running.</span>
+  </footer>
+
+  <script src="camera.js"></script>
+</body>
+</html>

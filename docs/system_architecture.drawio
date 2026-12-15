@@ -1,224 +1,223 @@
-<mxfile host="app.diagrams.net" agent="opencode" version="24.7.7" type="device">
+<mxfile host="Electron" agent="opencode" pages="3">
   <diagram id="uta-system-arch" name="System Architecture">
-    <mxGraphModel dx="1422" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1420" pageHeight="1900" math="0" shadow="0">
+    <mxGraphModel dx="1672" dy="862" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1420" pageHeight="1900" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-
-        <!-- ============ 1 DATA SOURCES ============ -->
-        <mxCell id="s1" value="1 · DATA SOURCES" style="swimlane;startSize=30;horizontal=1;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;fontStyle=1;html=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="1000" height="150" as="geometry" />
+        <mxCell id="s1" parent="1" style="swimlane;startSize=30;horizontal=1;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;fontStyle=1;html=0;" value="1 · DATA SOURCES" vertex="1">
+          <mxGeometry height="150" width="1000" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="s1a" value="METR-LA.csv&#10;207 sensors · 5-min intervals&#10;(reference run: 6 sensors / 3 days)" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="s1">
-          <mxGeometry x="20" y="45" width="230" height="80" as="geometry" />
+        <mxCell id="s1a" parent="s1" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" value="METR-LA.csv&#xa;207 sensors · 5-min intervals&#xa;(reference run: 6 sensors / 3 days)" vertex="1">
+          <mxGeometry height="80" width="230" x="20" y="45" as="geometry" />
         </mxCell>
-        <mxCell id="s1b" value="PEMS-BAY.csv&#10;325 sensors · Bay Area&#10;(optional cross-region validation)" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="s1">
-          <mxGeometry x="270" y="45" width="230" height="80" as="geometry" />
+        <mxCell id="s1b" parent="s1" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" value="PEMS-BAY.csv&#xa;325 sensors · Bay Area&#xa;(optional cross-region validation)" vertex="1">
+          <mxGeometry height="80" width="230" x="270" y="45" as="geometry" />
         </mxCell>
-        <mxCell id="s1c" value="Incremental file drops&#10;new sensor batches arriving&#10;in data/raw/ (RQ3 inputs)" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="s1">
-          <mxGeometry x="520" y="45" width="230" height="80" as="geometry" />
+        <mxCell id="s1c" parent="s1" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" value="Incremental file drops&#xa;new sensor batches arriving&#xa;in data/raw/ (RQ3 inputs)" vertex="1">
+          <mxGeometry height="80" width="230" x="520" y="45" as="geometry" />
         </mxCell>
-        <mxCell id="s1d" value="checkpoints/&#10;file-source offsets&#10;exactly-once tracking" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#f5f5f5;strokeColor=#82b366;dashed=1;" vertex="1" parent="s1">
-          <mxGeometry x="770" y="45" width="210" height="80" as="geometry" />
+        <mxCell id="s1d" parent="s1" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#f5f5f5;strokeColor=#82b366;dashed=1;" value="checkpoints/&#xa;file-source offsets&#xa;exactly-once tracking" vertex="1">
+          <mxGeometry height="80" width="210" x="770" y="45" as="geometry" />
         </mxCell>
-
-        <!-- ============ 2 MEDALLION PIPELINE ============ -->
-        <mxCell id="s2" value="2 · DISTRIBUTED DATA ENGINEERING — MEDALLION PIPELINE (Apache Spark 4.2 · Delta Lake 4.4)" style="swimlane;startSize=30;horizontal=1;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;fontStyle=1;html=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="230" width="1000" height="400" as="geometry" />
+        <mxCell id="s2" parent="1" style="swimlane;startSize=30;horizontal=1;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;fontStyle=1;html=0;" value="2 · DISTRIBUTED DATA ENGINEERING — MEDALLION PIPELINE (Apache Spark 4.2 · Delta Lake 4.4)" vertex="1">
+          <mxGeometry height="400" width="1000" x="40" y="230" as="geometry" />
         </mxCell>
-        <mxCell id="s2brz" value="BRONZE — Ingestion&#10;src/ingestion.py&#10;&#10;raw rows + metadata columns&#10;(ingested_at, source_file, source)&#10;schema &amp; quality validation" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="s2">
-          <mxGeometry x="20" y="50" width="250" height="115" as="geometry" />
+        <mxCell id="s2brz" parent="s2" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="BRONZE — Ingestion&#xa;src/ingestion.py&#xa;&#xa;raw rows + metadata columns&#xa;(ingested_at, source_file, source)&#xa;schema &amp; quality validation" vertex="1">
+          <mxGeometry height="115" width="250" x="20" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s2slv" value="SILVER — Cleaning&#10;src/cleaning.py&#10;&#10;dedupe · range checks&#10;outlier / suspicious flags&#10;quality-flag distribution" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="s2">
-          <mxGeometry x="350" y="50" width="250" height="115" as="geometry" />
+        <mxCell id="s2slv" parent="s2" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="SILVER — Cleaning&#xa;src/cleaning.py&#xa;&#xa;dedupe · range checks&#xa;outlier / suspicious flags&#xa;quality-flag distribution" vertex="1">
+          <mxGeometry height="115" width="250" x="350" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s2gld" value="GOLD — Feature Engineering&#10;src/feature_engineering.py&#10;&#10;lags 5/10/15 min · calendar features&#10;target = speed(t+15)&#10;chronological split 70/15/15" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="s2">
-          <mxGeometry x="680" y="50" width="270" height="115" as="geometry" />
+        <mxCell id="s2gld" parent="s2" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="GOLD — Feature Engineering&#xa;src/feature_engineering.py&#xa;&#xa;lags 5/10/15 min · calendar features&#xa;target = speed(t+15)&#xa;chronological split 70/15/15" vertex="1">
+          <mxGeometry height="115" width="270" x="680" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s2d1" value="Δ table · data/bronze/METR-LA&#10;ACID · time travel" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;dashed=1;" vertex="1" parent="s2">
-          <mxGeometry x="20" y="215" width="250" height="60" as="geometry" />
+        <mxCell id="s2d1" parent="s2" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;dashed=1;" value="Δ table · data/bronze/METR-LA&#xa;ACID · time travel" vertex="1">
+          <mxGeometry height="60" width="250" x="20" y="215" as="geometry" />
         </mxCell>
-        <mxCell id="s2d2" value="Δ table · data/silver/METR-LA&#10;cleaned · quality-flagged" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;dashed=1;" vertex="1" parent="s2">
-          <mxGeometry x="350" y="215" width="250" height="60" as="geometry" />
+        <mxCell id="s2d2" parent="s2" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;dashed=1;" value="Δ table · data/silver/METR-LA&#xa;cleaned · quality-flagged" vertex="1">
+          <mxGeometry height="60" width="250" x="350" y="215" as="geometry" />
         </mxCell>
-        <mxCell id="s2d3" value="Δ table · data/gold/METR-LA&#10;feature-ready rows" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;dashed=1;" vertex="1" parent="s2">
-          <mxGeometry x="680" y="215" width="270" height="60" as="geometry" />
+        <mxCell id="s2d3" parent="s2" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;dashed=1;" value="Δ table · data/gold/METR-LA&#xa;feature-ready rows" vertex="1">
+          <mxGeometry height="60" width="270" x="680" y="215" as="geometry" />
         </mxCell>
-        <mxCell id="s2sp" value="Feature vector assembly (VectorAssembler + StandardScaler) → train 17,479 · val 3,745 · test 3,747 (seed 42, no temporal leakage)" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="s2">
-          <mxGeometry x="20" y="310" width="930" height="60" as="geometry" />
+        <mxCell id="s2sp" parent="s2" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#6c8ebf;" value="Feature vector assembly (VectorAssembler + StandardScaler) → train 17,479 · val 3,745 · test 3,747 (seed 42, no temporal leakage)" vertex="1">
+          <mxGeometry height="60" width="930" x="20" y="310" as="geometry" />
         </mxCell>
-
-        <!-- ============ 3 MODELING & EXPERIMENTS ============ -->
-        <mxCell id="s3" value="3 · MODELING &amp; EXPERIMENTATION (src/model_training.py · src/experimentation.py)" style="swimlane;startSize=30;horizontal=1;fillColor=#ffe6cc;strokeColor=#d79b00;verticalAlign=top;fontStyle=1;html=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="670" width="1000" height="340" as="geometry" />
+        <mxCell id="s3" parent="1" style="swimlane;startSize=30;horizontal=1;fillColor=#ffe6cc;strokeColor=#d79b00;verticalAlign=top;fontStyle=1;html=0;" value="3 · MODELING &amp; EXPERIMENTATION (src/model_training.py · src/experimentation.py)" vertex="1">
+          <mxGeometry height="340" width="1000" x="40" y="670" as="geometry" />
         </mxCell>
-        <mxCell id="s3rf" value="Random Forest regressor&#10;Spark MLlib · 100 trees, depth 20&#10;&#10;train MAE 2.53 · val MAE 4.28" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="s3">
-          <mxGeometry x="20" y="50" width="270" height="105" as="geometry" />
+        <mxCell id="s3rf" parent="s3" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="Random Forest regressor&#xa;Spark MLlib · 100 trees, depth 20&#xa;&#xa;train MAE 2.53 · val MAE 4.28" vertex="1">
+          <mxGeometry height="105" width="270" x="20" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s3bl" value="Persistence baseline&#10;ŷ(t+15) = speed(t)&#10;&#10;MAE 3.36 · R² 0.54" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="s3">
-          <mxGeometry x="340" y="50" width="230" height="105" as="geometry" />
+        <mxCell id="s3bl" parent="s3" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="Persistence baseline&#xa;ŷ(t+15) = speed(t)&#xa;&#xa;MAE 3.36 · R² 0.54" vertex="1">
+          <mxGeometry height="105" width="230" x="340" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s3ev" value="Evaluation&#10;MAE · RMSE · MAPE · R²&#10;&#10;test: RF MAE 4.10 / R² 0.79" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="s3">
-          <mxGeometry x="640" y="50" width="310" height="105" as="geometry" />
+        <mxCell id="s3ev" parent="s3" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="Evaluation&#xa;MAE · RMSE · MAPE · R²&#xa;&#xa;test: RF MAE 4.10 / R² 0.79" vertex="1">
+          <mxGeometry height="105" width="310" x="640" y="50" as="geometry" />
         </mxCell>
-
-        <mxCell id="s3eh" value="Experiment harness — driven by configs/research_config.yaml" style="swimlane;startSize=25;horizontal=1;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;fontStyle=2;html=0;" vertex="1" parent="s3">
-          <mxGeometry x="20" y="185" width="930" height="140" as="geometry" />
+        <mxCell id="s3eh" parent="s3" style="swimlane;startSize=25;horizontal=1;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;fontStyle=2;html=0;" value="Experiment harness — driven by configs/research_config.yaml" vertex="1">
+          <mxGeometry height="140" width="930" x="20" y="185" as="geometry" />
         </mxCell>
-        <mxCell id="s3e2" value="E2 · Scalability (RQ2)&#10;0.1× / 0.5× / 1.0× data&#10;runtime · throughput rec/s" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="s3eh">
-          <mxGeometry x="15" y="35" width="215" height="90" as="geometry" />
+        <mxCell id="s3e2" parent="s3eh" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" value="E2 · Scalability (RQ2)&#xa;0.1× / 0.5× / 1.0× data&#xa;runtime · throughput rec/s" vertex="1">
+          <mxGeometry height="90" width="215" x="15" y="35" as="geometry" />
         </mxCell>
-        <mxCell id="s3e3" value="E3 · Compute configs (RQ2)&#10;small / medium / large&#10;cost vs accuracy trade-off" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="s3eh">
-          <mxGeometry x="245" y="35" width="215" height="90" as="geometry" />
+        <mxCell id="s3e3" parent="s3eh" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" value="E3 · Compute configs (RQ2)&#xa;small / medium / large&#xa;cost vs accuracy trade-off" vertex="1">
+          <mxGeometry height="90" width="215" x="245" y="35" as="geometry" />
         </mxCell>
-        <mxCell id="s3e4" value="E4 · Ingestion latency (RQ3)&#10;10 incremental files&#10;mean 1.18s · p95 1.92s" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="s3eh">
-          <mxGeometry x="475" y="35" width="215" height="90" as="geometry" />
+        <mxCell id="s3e4" parent="s3eh" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" value="E4 · Ingestion latency (RQ3)&#xa;10 incremental files&#xa;mean 1.18s · p95 1.92s" vertex="1">
+          <mxGeometry height="90" width="215" x="475" y="35" as="geometry" />
         </mxCell>
-        <mxCell id="s3e5" value="E5 · Quality ablation (RQ4)&#10;drop vs impute vs flag&#10;retained volume vs MAE" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="s3eh">
-          <mxGeometry x="705" y="35" width="210" height="90" as="geometry" />
+        <mxCell id="s3e5" parent="s3eh" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#d6b656;" value="E5 · Quality ablation (RQ4)&#xa;drop vs impute vs flag&#xa;retained volume vs MAE" vertex="1">
+          <mxGeometry height="90" width="210" x="705" y="35" as="geometry" />
         </mxCell>
-
-        <!-- ============ 4 ARTIFACTS ============ -->
-        <mxCell id="s4" value="4 · RUN ARTIFACTS (one command: python -m src.main)" style="swimlane;startSize=30;horizontal=1;fillColor=#f8cecc;strokeColor=#b85450;verticalAlign=top;fontStyle=1;html=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1050" width="1000" height="150" as="geometry" />
+        <mxCell id="s4" parent="1" style="swimlane;startSize=30;horizontal=1;fillColor=#f8cecc;strokeColor=#b85450;verticalAlign=top;fontStyle=1;html=0;" value="4 · RUN ARTIFACTS (one command: python -m src.main)" vertex="1">
+          <mxGeometry height="150" width="1000" x="40" y="1050" as="geometry" />
         </mxCell>
-        <mxCell id="s4rep" value="traffic_analytics_report.json&#10;all accuracy + pipeline metrics&#10;regenerated every run" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="s4">
-          <mxGeometry x="20" y="50" width="300" height="75" as="geometry" />
+        <mxCell id="s4rep" parent="s4" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#b85450;" value="traffic_analytics_report.json&#xa;all accuracy + pipeline metrics&#xa;regenerated every run" vertex="1">
+          <mxGeometry height="75" width="300" x="20" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s4prd" value="predictions_sample.json&#10;2,000 test predictions&#10;(actual vs predicted)" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="s4">
-          <mxGeometry x="350" y="50" width="280" height="75" as="geometry" />
+        <mxCell id="s4prd" parent="s4" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#b85450;" value="predictions_sample.json&#xa;2,000 test predictions&#xa;(actual vs predicted)" vertex="1">
+          <mxGeometry height="75" width="280" x="350" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s4log" value="traffic_analytics.log&#10;stage timing · run audit trail&#10;error diagnostics" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="s4">
-          <mxGeometry x="660" y="50" width="290" height="75" as="geometry" />
+        <mxCell id="s4log" parent="s4" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#b85450;" value="traffic_analytics.log&#xa;stage timing · run audit trail&#xa;error diagnostics" vertex="1">
+          <mxGeometry height="75" width="290" x="660" y="50" as="geometry" />
         </mxCell>
-
-        <!-- ============ 5 BACKEND ============ -->
-        <mxCell id="s5" value="5 · SERVING LAYER — FASTAPI BACKEND (backend/main.py · uvicorn on 127.0.0.1:8050)" style="swimlane;startSize=30;horizontal=1;fillColor=#e1d5e7;strokeColor=#9673a6;verticalAlign=top;fontStyle=1;html=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1240" width="1000" height="280" as="geometry" />
+        <mxCell id="s5" parent="1" style="swimlane;startSize=30;horizontal=1;fillColor=#e1d5e7;strokeColor=#9673a6;verticalAlign=top;fontStyle=1;html=0;" value="5 · SERVING LAYER — FASTAPI BACKEND (backend/main.py · uvicorn on 127.0.0.1:8050)" vertex="1">
+          <mxGeometry height="280" width="1000" x="40" y="1240" as="geometry" />
         </mxCell>
-        <mxCell id="s5auth" value="Auth &amp; RBAC&#10;backend/auth.py&#10;JWT sessions&#10;roles: viewer / analyst / admin" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="s5">
-          <mxGeometry x="20" y="50" width="240" height="105" as="geometry" />
+        <mxCell id="s5auth" parent="s5" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" value="Auth &amp; RBAC&#xa;backend/auth.py&#xa;JWT sessions&#xa;roles: viewer / analyst / admin" vertex="1">
+          <mxGeometry height="105" width="240" x="20" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s5vw" value="Viewer API&#10;/api/viewer/*&#10;metrics · accuracy&#10;time series" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" vertex="1" parent="s5">
-          <mxGeometry x="300" y="50" width="210" height="105" as="geometry" />
+        <mxCell id="s5vw" parent="s5" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" value="Viewer API&#xa;/api/viewer/*&#xa;metrics · accuracy&#xa;time series" vertex="1">
+          <mxGeometry height="105" width="210" x="300" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s5an" value="Analyst API&#10;/api/analyst/*&#10;report · scalability&#10;compute · predictions" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" vertex="1" parent="s5">
-          <mxGeometry x="540" y="50" width="210" height="105" as="geometry" />
+        <mxCell id="s5an" parent="s5" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" value="Analyst API&#xa;/api/analyst/*&#xa;report · scalability&#xa;compute · predictions" vertex="1">
+          <mxGeometry height="105" width="210" x="540" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s5ad" value="Admin API&#10;/api/admin/*&#10;user &amp; role&#10;management" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" vertex="1" parent="s5">
-          <mxGeometry x="780" y="50" width="190" height="105" as="geometry" />
+        <mxCell id="s5ad" parent="s5" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" value="Admin API&#xa;/api/admin/*&#xa;user &amp; role&#xa;management" vertex="1">
+          <mxGeometry height="105" width="190" x="780" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="s5lv" value="Live API + WebSocket&#10;/api/live/*&#10;streamed updates" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" vertex="1" parent="s5">
-          <mxGeometry x="300" y="185" width="210" height="70" as="geometry" />
+        <mxCell id="s5lv" parent="s5" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#9673a6;" value="Live API + WebSocket&#xa;/api/live/*&#xa;streamed updates" vertex="1">
+          <mxGeometry height="70" width="210" x="300" y="185" as="geometry" />
         </mxCell>
-        <mxCell id="s5app" value="FastAPI application object&#10;role routers + static mount: / → frontend/&#10;serves JSON + HTML from one process" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="s5">
-          <mxGeometry x="540" y="185" width="430" height="70" as="geometry" />
+        <mxCell id="s5app" parent="s5" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#e1d5e7;strokeColor=#9673a6;" value="FastAPI application object&#xa;role routers + static mount: / → frontend/&#xa;serves JSON + HTML from one process" vertex="1">
+          <mxGeometry height="70" width="430" x="540" y="185" as="geometry" />
         </mxCell>
-
-        <!-- ============ 6 FRONTEND ============ -->
-        <mxCell id="s6" value="6 · PRESENTATION LAYER — STATIC FRONTEND (frontend/)" style="swimlane;startSize=30;horizontal=1;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;fontStyle=1;html=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1560" width="1000" height="210" as="geometry" />
+        <mxCell id="s6" parent="1" style="swimlane;startSize=30;horizontal=1;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;fontStyle=1;html=0;" value="6 · PRESENTATION LAYER — STATIC FRONTEND (frontend/)" vertex="1">
+          <mxGeometry height="210" width="1000" x="40" y="1560" as="geometry" />
         </mxCell>
-        <mxCell id="s6idx" value="index.html + app.js + style.css&#10;role-aware dashboards&#10;· viewer: metrics, accuracy, time series&#10;· analyst: report, scalability, predictions&#10;· admin: user management" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="s6">
-          <mxGeometry x="20" y="55" width="320" height="125" as="geometry" />
+        <mxCell id="s6idx" parent="s6" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" value="index.html + app.js + style.css&#xa;role-aware dashboards&#xa;· viewer: metrics, accuracy, time series&#xa;· analyst: report, scalability, predictions&#xa;· admin: user management" vertex="1">
+          <mxGeometry height="125" width="320" x="20" y="55" as="geometry" />
         </mxCell>
-        <mxCell id="s6map" value="map.html + map.js&#10;live sensor map&#10;WebSocket-driven updates&#10;congestion heat view" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="s6">
-          <mxGeometry x="370" y="55" width="280" height="125" as="geometry" />
+        <mxCell id="s6map" parent="s6" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#ffffff;strokeColor=#82b366;" value="map.html + map.js&#xa;live sensor map&#xa;WebSocket-driven updates&#xa;congestion heat view" vertex="1">
+          <mxGeometry height="125" width="280" x="370" y="55" as="geometry" />
         </mxCell>
-        <mxCell id="s6note" value="Static assets only — no separate web server&#10;open http://127.0.0.1:8050&#10;fetches JSON from /api/* endpoints" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#f5f5f5;strokeColor=#82b366;dashed=1;" vertex="1" parent="s6">
-          <mxGeometry x="680" y="55" width="290" height="125" as="geometry" />
+        <mxCell id="s6note" parent="s6" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#f5f5f5;strokeColor=#82b366;dashed=1;" value="Static assets only — no separate web server&#xa;open http://127.0.0.1:8050&#xa;fetches JSON from /api/* endpoints" vertex="1">
+          <mxGeometry height="125" width="290" x="680" y="55" as="geometry" />
         </mxCell>
-
-        <!-- ============ RIGHT RAIL ============ -->
-        <mxCell id="cfg" value="CONFIGURATION&#10;configs/research_config.yaml&#10;&#10;· dataset paths&#10;· RF hyperparameters&#10;· split ratios · seed 42&#10;· experiment matrix&#10;· quality thresholds" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="1080" y="40" width="300" height="175" as="geometry" />
+        <mxCell id="cfg" parent="1" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" value="CONFIGURATION&#xa;configs/research_config.yaml&#xa;&#xa;· dataset paths&#xa;· RF hyperparameters&#xa;· split ratios · seed 42&#xa;· experiment matrix&#xa;· quality thresholds" vertex="1">
+          <mxGeometry height="175" width="300" x="1080" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="spk" value="SPARK SESSION FACTORY&#10;src/spark_session.py&#10;&#10;· local mode: Spark 4.2 + Delta 4.4 jars&#10;· databricks mode: Databricks Connect&#10;  (UTA_SPARK_MODE env switch)&#10;· Windows HADOOP_HOME bootstrap&#10;· shared data_root / path helpers" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="1080" y="250" width="300" height="185" as="geometry" />
+        <mxCell id="spk" parent="1" style="rounded=1;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="SPARK SESSION FACTORY&#xa;src/spark_session.py&#xa;&#xa;· local mode: Spark 4.2 + Delta 4.4 jars&#xa;· databricks mode: Databricks Connect&#xa;  (UTA_SPARK_MODE env switch)&#xa;· Windows HADOOP_HOME bootstrap&#xa;· shared data_root / path helpers" vertex="1">
+          <mxGeometry height="185" width="300" x="1080" y="250" as="geometry" />
         </mxCell>
-        <mxCell id="lgn" value="LEGEND&#10;&#10;solid arrow — data / control flow&#10;dashed arrow — configuration or session dependency&#10;purple box — Delta Lake table&#10;swimlane — architectural layer" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#f5f5f5;strokeColor=#999999;align=left;spacingLeft=10;" vertex="1" parent="1">
-          <mxGeometry x="1080" y="470" width="300" height="140" as="geometry" />
+        <mxCell id="lgn" parent="1" style="rounded=0;whiteSpace=wrap;overflow=hidden;html=0;fillColor=#f5f5f5;strokeColor=#999999;align=left;spacingLeft=10;" value="LEGEND&#xa;&#xa;solid arrow — data / control flow&#xa;dashed arrow — configuration or session dependency&#xa;purple box — Delta Lake table&#xa;swimlane — architectural layer" vertex="1">
+          <mxGeometry height="140" width="300" x="1080" y="470" as="geometry" />
         </mxCell>
-        <mxCell id="note1" value="Reproducibility contract: every number in the report regenerates from one configuration file and one command — no manual steps between raw CSV and published metrics." style="shape=note;whiteSpace=wrap;overflow=hidden;html=0;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=8;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1800" width="620" height="70" as="geometry" />
+        <mxCell id="note1" parent="1" style="shape=note;whiteSpace=wrap;overflow=hidden;html=0;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=8;" value="Reproducibility contract: every number in the report regenerates from one configuration file and one command — no manual steps between raw CSV and published metrics." vertex="1">
+          <mxGeometry height="70" width="620" x="40" y="1800" as="geometry" />
         </mxCell>
-
-        <!-- ============ EDGES ============ -->
-        <mxCell id="e1" value="batch load" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1a" target="s2brz">
+        <mxCell id="e1" edge="1" parent="1" source="s1a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s2brz" value="batch load">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e2" value="incremental" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1c" target="s2brz">
+        <mxCell id="e2" edge="1" parent="1" source="s1c" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s2brz" value="incremental">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e3" value="clean" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2brz" target="s2slv">
+        <mxCell id="e3" edge="1" parent="1" source="s2brz" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="s2slv" value="clean">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e4" value="features" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2slv" target="s2gld">
+        <mxCell id="e4" edge="1" parent="1" source="s2slv" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="s2gld" value="features">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e5" value="write" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2brz" target="s2d1">
+        <mxCell id="e5" edge="1" parent="1" source="s2brz" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s2d1" value="write">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e6" value="write" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2slv" target="s2d2">
+        <mxCell id="e6" edge="1" parent="1" source="s2slv" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s2d2" value="write">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e7" value="write" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2gld" target="s2d3">
+        <mxCell id="e7" edge="1" parent="1" source="s2gld" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s2d3" value="write">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e8" value="rows" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2gld" target="s2sp">
+        <mxCell id="e8" edge="1" parent="1" source="s2gld" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s2sp" value="rows">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e9" value="train" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2sp" target="s3rf">
+        <mxCell id="e9" edge="1" parent="1" source="s2sp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s3rf" value="train">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e10" value="validate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.4;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2sp" target="s3bl">
+        <mxCell id="e10" edge="1" parent="1" source="s2sp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.4;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s3bl" value="validate">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e11" value="predictions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s3rf" target="s3ev">
+        <mxCell id="e11" edge="1" parent="1" source="s3rf" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="s3ev" value="predictions">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e12" value="predictions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="s3bl" target="s3ev">
+        <mxCell id="e12" edge="1" parent="1" source="s3bl" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="s3ev" value="predictions">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e13" value="metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s3ev" target="s4rep">
+        <mxCell id="e13" edge="1" parent="1" source="s3ev" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s4rep" value="metrics">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e14" value="experiment results" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s3eh" target="s4rep">
+        <mxCell id="e14" edge="1" parent="1" source="s3eh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s4rep" value="experiment results">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e15" value="report.json" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s4rep" target="s5an">
+        <mxCell id="e15" edge="1" parent="1" source="s4rep" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s5an" value="report.json">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e16" value="predictions.json" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.7;exitY=1;exitDx=0;exitDy=0;entryX=0.9;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s4prd" target="s5an">
+        <mxCell id="e16" edge="1" parent="1" source="s4prd" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#666666;exitX=0.7;exitY=1;exitDx=0;exitDy=0;entryX=0.9;entryY=0;entryDx=0;entryDy=0;" target="s5an" value="predictions.json">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e17" value="guards" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s5auth" target="s5vw">
+        <mxCell id="e17" edge="1" parent="1" source="s5auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="s5vw" value="guards">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e18" value="guards" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="s5auth" target="s5an">
+        <mxCell id="e18" edge="1" parent="1" source="s5auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="s5an" value="guards">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e19" value="guards" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s5auth" target="s5ad">
+        <mxCell id="e19" edge="1" parent="1" source="s5auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#9673a6;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="s5ad" value="guards">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e20" value="REST + WebSocket (JSON)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#82b366;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s5app" target="s6idx">
+        <mxCell id="e20" edge="1" parent="1" source="s5app" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#82b366;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="s6idx" value="REST + WebSocket (JSON)">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e21" value="WS stream" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#82b366;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="s5app" target="s6map">
+        <mxCell id="e21" edge="1" parent="1" source="s5app" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#82b366;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" target="s6map" value="WS stream">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e22" value="parameters" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#d6b656;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cfg" target="s2">
+        <mxCell id="e22" edge="1" parent="1" source="cfg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#d6b656;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="s2" value="parameters">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e23" value="SparkSession" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#6c8ebf;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="spk" target="s2">
+        <mxCell id="e23" edge="1" parent="1" source="spk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#6c8ebf;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" target="s2" value="SparkSession">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e24" value="file batches (RQ3)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#d6b656;dashed=1;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1c" target="s3e4">
+        <mxCell id="e24" edge="1" parent="1" source="s1c" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#d6b656;dashed=1;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s3e4" value="file batches (RQ3)">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e25" value="session reused" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#6c8ebf;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.9;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="spk" target="s3">
+        <mxCell id="e25" edge="1" parent="1" source="spk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#6c8ebf;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.9;entryY=0;entryDx=0;entryDy=0;" target="s3" value="session reused">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="MJfAqhkaL8X4hRKRllol" name="Page-2">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="_XokXQU9hU83omC1P987" name="Page-3">
+    <mxGraphModel dx="1672" dy="862" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
       </root>
     </mxGraphModel>
   </diagram>

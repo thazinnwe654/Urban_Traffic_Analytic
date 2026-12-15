@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-30 14:16:40",
+  "timestamp": "2026-12-09 15:25:10",
   "dataset": "METR-LA",
   "data_summary": {
     "total_records": 25920,
@@ -62,7 +62,7 @@
     "train_records": 17542,
     "val_records": 3759,
     "test_records": 3760,
-    "feature_engineering_seconds": 16.53399634361267
+    "feature_engineering_seconds": 4.422276735305786
   },
   "model_performance": {
     "random_forest": {
@@ -86,9 +86,9 @@
       "sample_ratio": 0.1,
       "total_records": 2520,
       "feature_records": 2430,
-      "processing_time_seconds": 1.1959404945373535,
-      "throughput_records_per_second": 2031.8736685473964,
-      "records_per_second": 2031.8736685473964,
+      "processing_time_seconds": 0.24104976654052734,
+      "throughput_records_per_second": 10080.905843115379,
+      "records_per_second": 10080.905843115379,
       "measured": true
     },
     {
@@ -96,9 +96,9 @@
       "sample_ratio": 0.5,
       "total_records": 12666,
       "feature_records": 12576,
-      "processing_time_seconds": 1.022625207901001,
-      "throughput_records_per_second": 12297.760609493469,
-      "records_per_second": 12297.760609493469,
+      "processing_time_seconds": 0.28148579597473145,
+      "throughput_records_per_second": 44677.20993328178,
+      "records_per_second": 44677.20993328178,
       "measured": true
     },
     {
@@ -106,9 +106,9 @@
       "sample_ratio": 1.0,
       "total_records": 25151,
       "feature_records": 25061,
-      "processing_time_seconds": 0.9520878791809082,
-      "throughput_records_per_second": 26322.150032579197,
-      "records_per_second": 26322.150032579197,
+      "processing_time_seconds": 0.2995021343231201,
+      "throughput_records_per_second": 83675.5305822387,
+      "records_per_second": 83675.5305822387,
       "measured": true
     }
   ],
@@ -116,10 +116,10 @@
   "compute_results_note": "Local Spark mode cannot vary executor counts/memory; no synthetic compute-configuration results are reported. Use UTA_SPARK_MODE=databricks to benchmark cluster compute configurations.",
   "ingestion_results": {
     "num_files_tested": 1,
-    "average_ingestion_latency_seconds": 48.574931621551514,
-    "p95_ingestion_latency_seconds": 48.574931621551514,
-    "max_ingestion_latency_seconds": 48.574931621551514,
-    "files_per_second": 0.020586750544314185,
+    "average_ingestion_latency_seconds": 41.6080596446991,
+    "p95_ingestion_latency_seconds": 41.6080596446991,
+    "max_ingestion_latency_seconds": 41.6080596446991,
+    "files_per_second": 0.024033805193975223,
     "measured": true
   }
 }

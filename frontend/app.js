@@ -430,6 +430,709 @@ function wireAdminHandlers() {
   });
 }
 
+/* ---------------- Live camera strip ---------------- */
+
+let liveRunning = false;
+let liveThumbName = null;
+
+function renderLiveStatus(status) {
+  liveRunning = !!status.running;
+  const can = hasRole("analyst");
+  const startBtn = $("dash-start-capture");
+  const stopBtn = $("dash-stop-capture");
+  startBtn.disabled = !can || liveRunning;
+  stopBtn.disabled = !can || !liveRunning;
+
+  const dot = $("dash-live-dot");
+  const state = $("dash-live-state");
+  const detail = $("dash-live-detail");
+  if (liveRunning) {
+    const warming = !status.log_size;
+    dot.className = warming ? "dot" : "dot ok";
+    state.textContent = warming ? "starting…" : "running";
+    const cams = (status.cameras || []).join(" + ");
+    const age = status.last_log_age_s;
+    detail.textContent = [
+      cams ? `cameras ${cams}` : "opening cameras…",
+      warming ? "warming up — waiting for first frame" : null,
+      status.pid ? `pid ${status.pid}` : null,
+      warming ? null : `${Math.round(status.uptime_s || 0)}s`,
+      warming ? null : age !== null && age !== undefined ? `last record ${age}s ago` : null,
+    ].filter(Boolean).join(" · ");
+  } else {
+    dot.className = status.error ? "dot err" : "dot";
+    state.textContent = status.error ? "error" : "stopped";
+    detail.textContent = status.error || "cameras off — press Start to open iVCam and the laptop webcam";
+  }
+}
+
+function renderLiveData(log, images) {
+  const last = (k) => (log.series?.[k]?.length ? log.series[k][log.series[k].length - 1] : null);
+  $("dash-live-active").textContent = fmt(last("active"), 0);
+  $("dash-live-in").textContent = fmt(last("count_in"), 0);
+  $("dash-live-occ").textContent = fmt(last("occupancy"), 1);
+  $("dash-live-speed").textContent = fmt(last("avg_speed_kmh"), 1);
+
+  const order = ["free", "light", "moderate", "heavy", "jammed"];
+  let worst = "–";
+  let worstIdx = -1;
+  for (const cam of log.cameras || []) {
+    const level = cam?.traffic?.congestion_level;
+    const idx = order.indexOf(level);
+    if (idx > worstIdx) { worstIdx = idx; worst = level; }
+  }
+  $("dash-live-cong").textContent = worst;
+
+  const thumb = $("dash-live-thumb");
+  if (images?.available && images.images?.[0]) {
+    const latest = images.images[0];
+    if (liveThumbName !== latest.name) {
+      liveThumbName = latest.name;
+      thumb.src = `${latest.url}?t=${Math.round(latest.mtime)}`;
+    }
+    thumb.classList.remove("hidden");
+  } else {
+    thumb.classList.add("hidden");
+  }
+}
+
+async function refreshLive() {
+  try {
+    const status = await api("/api/camera/status");
+    renderLiveStatus(status);
+    if (status.running) {
+      const [log, images] = await Promise.all([
+        api("/api/camera/log?limit=1"),
+        api("/api/camera/images?limit=1"),
+      ]);
+      renderLiveData(log, images);
+    }
+  } catch {
+    $("dash-live-dot").className = "dot err";
+    $("dash-live-state").textContent = "unavailable";
+  }
+}
+
+async function startLiveCapture() {
+  const btn = $("dash-start-capture");
+  btn.disabled = true;
+  btn.textContent = "Starting cameras…";
+  try {
+    await api("/api/camera/start", { method: "POST", body: JSON.stringify({ lanes: 2 }) });
+    await refreshLive();
+  } catch (err) {
+    $("dash-live-detail").textContent = err.message;
+    $("dash-live-state").textContent = "error";
+    $("dash-live-dot").className = "dot err";
+  } finally {
+    btn.textContent = "Start live capture";
+    await refreshLive();
+  }
+}
+
+async function stopLiveCapture() {
+  const btn = $("dash-stop-capture");
+  btn.disabled = true;
+  btn.textContent = "Stopping…";
+  try {
+    await api("/api/camera/stop", { method: "POST" });
+  } catch (err) {
+    $("dash-live-detail").textContent = err.message;
+  } finally {
+    btn.textContent = "Stop capture";
+    await refreshLive();
+  }
+}
+
+/* ---------------- Yangon GPS traffic map ---------------- */
+
+const YG_TIMEZONE = "Asia/Yangon";
+const YG_MARKER_COLORS = {
+  green: "#43d9a3",
+  yellow: "#f7b955",
+  red: "#f07178",
+  gray: "#8fa1bf",
+};
+
+let ygConfig = null;
+let ygMap = null;
+let ygMarkers = new Map();
+let ygRows = [];
+let ygEditingCamera = null;
+let ygFitPending = true;
+let ygWired = false;
+
+function ygTodayLocal() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: YG_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((p) => p.type === type)?.value || "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function ygFillSelect(select, entries, placeholder) {
+  if (!select) return;
+  const current = select.value;
+  select.innerHTML = "";
+  if (placeholder !== null && placeholder !== undefined) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = placeholder;
+    select.appendChild(opt);
+  }
+  entries.forEach(({ value, label }) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = label;
+    select.appendChild(opt);
+  });
+  if ([...select.options].some((opt) => opt.value === current)) {
+    select.value = current;
+  } else if (placeholder !== null && placeholder !== undefined) {
+    select.value = "";
+  } else if (select.options.length) {
+    select.selectedIndex = 0;
+  }
+}
+
+function ygStatusError(message) {
+  $("yangon-map-dot").className = "dot err";
+  $("yangon-map-status").textContent = message || "Yangon map unavailable";
+}
+
+function ygAdminMsg(message, ok) {
+  const el = $("yangon-admin-msg");
+  el.textContent = message || "";
+  el.className = `admin-msg ${ok ? "ok" : "err"}`;
+}
+
+function ygApplyConfig() {
+  if (!ygConfig) return;
+  const townships = (ygConfig.townships || []).map((name) => ({ value: name, label: name }));
+  const areas = (ygConfig.location_categories || []).map((name) => ({ value: name, label: name }));
+
+  ygFillSelect($("yangon-township-filter"), townships, "All Yangon");
+  ygFillSelect($("yangon-history-township"), townships, "All Yangon");
+  ygFillSelect($("yangon-form-township"), townships, null);
+  ygFillSelect($("yangon-form-area"), [{ value: "", label: "— none —" }, ...areas], null);
+  ygPopulateHistoryCameras();
+  ygRenderManagers();
+
+  const dateInput = $("yangon-history-date");
+  if (!dateInput.value) dateInput.value = ygTodayLocal();
+}
+
+function ygPopulateHistoryCameras() {
+  if (!ygConfig) return;
+  const township = $("yangon-history-township").value;
+  const cameras = (ygConfig.cameras || []).filter((camera) => !township || camera.township === township);
+  ygFillSelect(
+    $("yangon-history-camera"),
+    cameras.map((camera) => ({
+      value: String(camera.camera_id),
+      label: `${camera.name || camera.camera_id} (${camera.camera_id})`,
+    })),
+    "All cameras in selection",
+  );
+}
+
+function ygRenderManagers() {
+  const townships = ygConfig?.townships || [];
+  const areas = ygConfig?.location_categories || [];
+  $("yangon-township-manager").innerHTML = townships.length
+    ? townships.map((name) => `<span class="chip">${esc(name)}<button type="button" data-remove-township="${esc(name)}" title="Remove township">×</button></span>`).join("")
+    : `<span class="muted">No townships configured</span>`;
+  $("yangon-area-manager").innerHTML = areas.length
+    ? areas.map((name) => `<span class="chip">${esc(name)}<button type="button" data-remove-area="${esc(name)}" title="Remove location category">×</button></span>`).join("")
+    : `<span class="muted">No location categories configured</span>`;
+}
+
+function ygInitMap() {
+  if (ygMap || !ygConfig) return;
+  if (!window.L) {
+    ygStatusError("Leaflet failed to load — check frontend/vendor/leaflet");
+    return;
+  }
+  const cfg = ygConfig.map;
+  ygMap = L.map("yangon-map", {
+    center: [cfg.center_lat, cfg.center_lon],
+    zoom: cfg.zoom,
+    minZoom: cfg.min_zoom,
+    maxZoom: cfg.max_zoom,
+  });
+  L.tileLayer(cfg.tile_url, {
+    maxZoom: cfg.max_zoom,
+    attribution: cfg.attribution,
+  }).addTo(ygMap);
+  ygMap.on("click", (event) => {
+    if (!hasRole("admin")) return;
+    $("yangon-camera-lat").value = event.latlng.lat.toFixed(6);
+    $("yangon-camera-lon").value = event.latlng.lng.toFixed(6);
+    ygAdminMsg("Coordinates copied from the map click — verify before saving.", true);
+  });
+  setTimeout(() => ygMap.invalidateSize(), 0);
+}
+
+function ygPopup(row) {
+  const number = (value, digits = 1) => fmt(value, digits);
+  const coords = (value) => (value === null || value === undefined ? "–" : Number(value).toFixed(6));
+  const status = row.camera_status === "online" ? "Online" : "Offline";
+  const level = row.congestion_level || "no data";
+  return `<div class="yangon-popup">
+    <h4>${esc(row.name || row.camera_id)}</h4>
+    <table>
+      <tr><td>Camera ID</td><td>${esc(row.camera_id)}</td></tr>
+      <tr><td>Camera Name</td><td>${esc(row.name || "–")}</td></tr>
+      <tr><td>Township</td><td>${esc(row.township || "–")}</td></tr>
+      <tr><td>Location category</td><td>${esc(row.area || "–")}</td></tr>
+      <tr><td>Road Name</td><td>${esc(row.road_name || "–")}</td></tr>
+      <tr><td>Latitude</td><td>${coords(row.latitude)}</td></tr>
+      <tr><td>Longitude</td><td>${coords(row.longitude)}</td></tr>
+      <tr><td>Vehicle Count</td><td>${row.vehicle_count === null || row.vehicle_count === undefined ? "no data" : fmtInt(row.vehicle_count)}</td></tr>
+      <tr><td>Average Speed</td><td>${row.avg_speed_kmh === null || row.avg_speed_kmh === undefined ? "no data" : `${number(row.avg_speed_kmh)} km/h`}</td></tr>
+      <tr><td>Occupancy</td><td>${row.occupancy === null || row.occupancy === undefined ? "no data" : `${number(row.occupancy)} %`}</td></tr>
+      <tr><td>Congestion Level</td><td>${esc(level)}</td></tr>
+      <tr><td>Camera Status</td><td>${status}</td></tr>
+      <tr><td>Last Updated</td><td>${esc(row.last_updated_display || "no data")} ${row.last_updated_display ? "Asia/Yangon" : ""}</td></tr>
+    </table>
+  </div>`;
+}
+
+function ygRenderMap(payload) {
+  ygRows = payload.cameras || [];
+  const summary = payload.summary || {};
+  const dot = $("yangon-map-dot");
+  dot.className = summary.registered_cameras
+    ? (summary.online_cameras ? "dot ok" : "dot err")
+    : "dot";
+  $("yangon-map-status").textContent = `${payload.timezone || YG_TIMEZONE} · updated ${String(payload.generated_at || "").replace("T", " ")}`;
+  $("yangon-map-meta").textContent = summary.registered_cameras
+    ? `${summary.registered_cameras} registered · ${summary.online_cameras} online · ${summary.offline_cameras} offline · ${summary.cameras_with_data} with data · ${summary.cameras_missing_data} missing data`
+    : "No cameras registered";
+
+  const emptyNote = $("yangon-empty-note");
+  if (ygRows.length) {
+    emptyNote.classList.add("hidden");
+  } else {
+    emptyNote.classList.remove("hidden");
+    emptyNote.textContent = ygConfig?.cameras?.length && $("yangon-township-filter").value
+      ? `No registered cameras in ${$("yangon-township-filter").value}.`
+      : "No traffic cameras are registered yet. An administrator must add each camera with its verified installation coordinates — no camera GPS locations are pre-filled or invented.";
+  }
+
+  ygInitMap();
+  if (!ygMap) return;
+
+  const seen = new Set();
+  for (const row of ygRows) {
+    const key = String(row.camera_id);
+    seen.add(key);
+    const latlng = [Number(row.latitude), Number(row.longitude)];
+    if (!Number.isFinite(latlng[0]) || !Number.isFinite(latlng[1])) continue;
+    const color = YG_MARKER_COLORS[row.marker_color] || YG_MARKER_COLORS.gray;
+    let marker = ygMarkers.get(key);
+    if (!marker) {
+      marker = L.circleMarker(latlng, {
+        radius: 9,
+        color: "#0e1420",
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 0.92,
+      }).addTo(ygMap);
+      marker.bindPopup(ygPopup(row));
+      ygMarkers.set(key, marker);
+    }
+    marker.setLatLng(latlng);
+    marker.setStyle({ fillColor: color, color: "#0e1420" });
+    marker.setPopupContent(ygPopup(row));
+  }
+
+  for (const [key, marker] of ygMarkers) {
+    if (!seen.has(key)) {
+      marker.remove();
+      ygMarkers.delete(key);
+    }
+  }
+
+  if (ygFitPending && ygRows.length) {
+    const bounds = L.latLngBounds(ygRows.map((row) => [Number(row.latitude), Number(row.longitude)]));
+    ygMap.fitBounds(bounds.pad(0.25), { maxZoom: 15 });
+    ygFitPending = false;
+  }
+}
+
+function ygRenderTownshipStats(payload) {
+  const rows = payload.townships || [];
+  if (!rows.length) {
+    $("yangon-township-table").innerHTML = `<div class="empty">No townships configured</div>`;
+    return;
+  }
+  table(
+    $("yangon-township-table"),
+    ["Township", "Cameras", "Online", "Offline", "Vehicles", "Avg km/h", "Avg occ %", "Free", "Heavy", "Jammed", "Missing data"],
+    rows.map((row) => [
+      esc(row.township),
+      fmtInt(row.registered_cameras),
+      fmtInt(row.online_cameras),
+      fmtInt(row.offline_cameras),
+      row.data_available ? fmtInt(row.total_detected_vehicles) : "no data",
+      fmt(row.avg_speed_kmh, 1),
+      fmt(row.avg_occupancy, 1),
+      fmtInt(row.free_locations),
+      fmtInt(row.heavy_locations),
+      fmtInt(row.jammed_locations),
+      fmtInt(row.cameras_missing_data),
+    ]),
+    1,
+  );
+}
+
+function ygRenderCameraStats(payload) {
+  const rows = payload.cameras || [];
+  if (!rows.length) {
+    $("yangon-camera-table").innerHTML = `<div class="empty">No cameras match the selected filter</div>`;
+    return;
+  }
+  table(
+    $("yangon-camera-table"),
+    ["Camera", "Name", "Township", "Road", "Status", "Vehicles", "Avg km/h", "Occ %", "Congestion", "Last updated"],
+    rows.map((row) => [
+      esc(row.camera_id),
+      esc(row.name || "–"),
+      esc(row.township || "–"),
+      esc(row.road_name || "–"),
+      row.camera_status === "online" ? "online" : "offline",
+      fmtInt(row.vehicle_count),
+      fmt(row.avg_speed_kmh, 1),
+      fmt(row.occupancy, 1),
+      esc(row.congestion_level || "no data"),
+      esc(row.last_updated_display || "no data"),
+    ]),
+    5,
+  );
+}
+
+function ygRenderAdminTable() {
+  const el = $("yangon-camera-admin-table");
+  if (!ygConfig) return;
+  const cameras = ygConfig.cameras || [];
+  if (!cameras.length) {
+    el.innerHTML = `<div class="empty">No cameras registered. Use the form to add verified GPS coordinates.</div>`;
+    return;
+  }
+  const byId = new Map(ygRows.map((row) => [String(row.camera_id), row]));
+  const head = ["ID", "Name", "Township", "Road", "Latitude", "Longitude", "Status", "Last updated", "Actions"]
+    .map((label) => `<th>${label}</th>`).join("");
+  const body = cameras.map((camera) => {
+    const row = byId.get(String(camera.camera_id));
+    const status = row?.camera_status || "offline";
+    return `<tr>
+      <td>${esc(camera.camera_id)}</td>
+      <td>${esc(camera.name || "–")}</td>
+      <td>${esc(camera.township || "–")}</td>
+      <td>${esc(camera.road_name || "–")}</td>
+      <td class="num">${Number(camera.latitude).toFixed(6)}</td>
+      <td class="num">${Number(camera.longitude).toFixed(6)}</td>
+      <td>${status}${camera.enabled === false ? " (disabled)" : ""}</td>
+      <td>${esc(row?.last_updated_display || "no data")}</td>
+      <td>
+        <button type="button" class="btn-ghost" data-yangon-edit="${esc(camera.camera_id)}">Edit</button>
+        <button type="button" class="btn-ghost" data-yangon-locate="${esc(camera.camera_id)}">Locate</button>
+        <button type="button" class="btn-danger" data-yangon-delete="${esc(camera.camera_id)}">Delete</button>
+      </td>
+    </tr>`;
+  }).join("");
+  el.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+async function ygLoadConfig() {
+  ygConfig = await api("/api/yangon/config");
+  ygApplyConfig();
+  ygInitMap();
+}
+
+async function ygRefresh() {
+  try {
+    const township = $("yangon-township-filter").value;
+    const query = township ? `?township=${encodeURIComponent(township)}` : "";
+    const [mapData, townshipStats, cameraStats] = await Promise.all([
+      api(`/api/yangon/map${query}`),
+      api("/api/yangon/township-stats"),
+      api(`/api/yangon/camera-stats${query}`),
+    ]);
+    ygRenderMap(mapData);
+    ygRenderTownshipStats(townshipStats);
+    ygRenderCameraStats(cameraStats);
+    ygRenderAdminTable();
+  } catch (err) {
+    ygStatusError(err.message);
+  }
+}
+
+async function ygLoadHistory() {
+  const params = new URLSearchParams();
+  const township = $("yangon-history-township").value;
+  const camera = $("yangon-history-camera").value;
+  if (township) params.set("township", township);
+  if (camera) params.set("camera_id", camera);
+  if ($("yangon-history-date").value) params.set("date", $("yangon-history-date").value);
+  if ($("yangon-history-start").value) params.set("start_time", $("yangon-history-start").value);
+  if ($("yangon-history-end").value) params.set("end_time", $("yangon-history-end").value);
+
+  try {
+    const data = await api(`/api/yangon/history?${params.toString()}`);
+    const trend = data.trend || [];
+    if (!data.available || !trend.length) {
+      $("yangon-history-chart").innerHTML = `<div class="empty">No historical records for the selected filters.<br/>Missing data is not treated as zero traffic.</div>`;
+      $("yangon-history-table").innerHTML = "";
+      return;
+    }
+    lineChart($("yangon-history-chart"), {
+      labels: trend.map((point) => point.local_time_short),
+      series: [
+        { name: "Occupancy %", color: COLORS.accent2, values: trend.map((point) => point.occupancy) },
+        { name: "Avg speed km/h", color: COLORS.base, values: trend.map((point) => point.avg_speed_kmh) },
+      ],
+    });
+    table(
+      $("yangon-history-table"),
+      ["Time (Asia/Yangon)", "Camera", "Township", "Vehicles", "Active", "Avg km/h", "Occ %", "Congestion"],
+      data.points.slice(-300).map((point) => [
+        esc(point.local_time),
+        esc(point.camera_id),
+        esc(point.township || "–"),
+        fmtInt(point.vehicle_count),
+        fmtInt(point.active),
+        fmt(point.avg_speed_kmh, 1),
+        fmt(point.occupancy, 1),
+        esc(point.congestion_level || "no data"),
+      ]),
+      3,
+    );
+  } catch (err) {
+    $("yangon-history-chart").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+  }
+}
+
+function ygResetCameraForm() {
+  ygEditingCamera = null;
+  $("yangon-camera-id").disabled = false;
+  $("yangon-camera-id").value = "";
+  $("yangon-camera-name").value = "";
+  $("yangon-road-name").value = "";
+  $("yangon-camera-lat").value = "";
+  $("yangon-camera-lon").value = "";
+  $("yangon-camera-enabled").checked = true;
+  $("yangon-form-title").textContent = "Register camera";
+  $("yangon-save-camera").textContent = "Save camera";
+  ygAdminMsg("", true);
+}
+
+function ygFillCameraForm(cameraId) {
+  const camera = (ygConfig?.cameras || []).find((item) => String(item.camera_id) === cameraId);
+  if (!camera) return;
+  ygEditingCamera = cameraId;
+  $("yangon-camera-id").value = camera.camera_id;
+  $("yangon-camera-id").disabled = true;
+  $("yangon-camera-name").value = camera.name || "";
+  $("yangon-form-township").value = camera.township || "";
+  const areaSelect = $("yangon-form-area");
+  const area = camera.area || "";
+  if (area && ![...areaSelect.options].some((opt) => opt.value === area)) {
+    const opt = document.createElement("option");
+    opt.value = area;
+    opt.textContent = area;
+    areaSelect.appendChild(opt);
+  }
+  areaSelect.value = area;
+  $("yangon-road-name").value = camera.road_name || "";
+  $("yangon-camera-lat").value = Number(camera.latitude).toFixed(6);
+  $("yangon-camera-lon").value = Number(camera.longitude).toFixed(6);
+  $("yangon-camera-enabled").checked = camera.enabled !== false;
+  $("yangon-form-title").textContent = `Update camera ${camera.camera_id}`;
+  $("yangon-save-camera").textContent = "Update camera";
+  ygAdminMsg("Editing an existing camera. Camera ID cannot be changed.", true);
+}
+
+async function ygSubmitCamera(event) {
+  event.preventDefault();
+  const cameraId = $("yangon-camera-id").value.trim();
+  const latitude = Number($("yangon-camera-lat").value);
+  const longitude = Number($("yangon-camera-lon").value);
+  if (!cameraId) return ygAdminMsg("Camera ID is required.", false);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    return ygAdminMsg("Latitude must be a decimal number between -90 and 90.", false);
+  }
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    return ygAdminMsg("Longitude must be a decimal number between -180 and 180.", false);
+  }
+  if (!$("yangon-form-township").value) {
+    return ygAdminMsg("Township is required. Add a township first if the list is empty.", false);
+  }
+
+  const payload = {
+    camera_id: cameraId,
+    name: $("yangon-camera-name").value.trim(),
+    township: $("yangon-form-township").value,
+    area: $("yangon-form-area").value,
+    road_name: $("yangon-road-name").value.trim(),
+    latitude,
+    longitude,
+    enabled: $("yangon-camera-enabled").checked,
+  };
+
+  try {
+    if (ygEditingCamera) {
+      await api(`/api/yangon/cameras/${encodeURIComponent(ygEditingCamera)}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+      ygAdminMsg(`Updated camera '${ygEditingCamera}'.`, true);
+    } else {
+      await api("/api/yangon/cameras", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      ygAdminMsg(`Registered camera '${cameraId}'.`, true);
+    }
+    ygResetCameraForm();
+    await ygLoadConfig();
+    await ygRefresh();
+    await ygLoadHistory();
+  } catch (err) {
+    ygAdminMsg(err.message, false);
+  }
+}
+
+async function ygDeleteCamera(cameraId) {
+  if (!confirm(`Delete camera '${cameraId}' from the Yangon registry?`)) return;
+  try {
+    await api(`/api/yangon/cameras/${encodeURIComponent(cameraId)}`, { method: "DELETE" });
+    ygAdminMsg(`Deleted camera '${cameraId}'.`, true);
+    if (ygEditingCamera === cameraId) ygResetCameraForm();
+    await ygLoadConfig();
+    await ygRefresh();
+  } catch (err) {
+    ygAdminMsg(err.message, false);
+  }
+}
+
+async function ygAddTownship(event) {
+  event.preventDefault();
+  const input = $("yangon-new-township");
+  try {
+    await api("/api/yangon/townships", {
+      method: "POST",
+      body: JSON.stringify({ name: input.value.trim() }),
+    });
+    input.value = "";
+    ygAdminMsg("Township added.", true);
+    await ygLoadConfig();
+    await ygRefresh();
+  } catch (err) {
+    ygAdminMsg(err.message, false);
+  }
+}
+
+async function ygAddArea(event) {
+  event.preventDefault();
+  const input = $("yangon-new-area");
+  try {
+    await api("/api/yangon/areas", {
+      method: "POST",
+      body: JSON.stringify({ name: input.value.trim() }),
+    });
+    input.value = "";
+    ygAdminMsg("Location category added.", true);
+    await ygLoadConfig();
+  } catch (err) {
+    ygAdminMsg(err.message, false);
+  }
+}
+
+async function ygRemoveTownship(name) {
+  if (!confirm(`Remove township '${name}'?`)) return;
+  try {
+    await api(`/api/yangon/townships/${encodeURIComponent(name)}`, { method: "DELETE" });
+    ygAdminMsg(`Removed township '${name}'.`, true);
+    await ygLoadConfig();
+    await ygRefresh();
+  } catch (err) {
+    ygAdminMsg(err.message, false);
+  }
+}
+
+async function ygRemoveArea(name) {
+  if (!confirm(`Remove location category '${name}'?`)) return;
+  try {
+    await api(`/api/yangon/areas/${encodeURIComponent(name)}`, { method: "DELETE" });
+    ygAdminMsg(`Removed location category '${name}'.`, true);
+    await ygLoadConfig();
+  } catch (err) {
+    ygAdminMsg(err.message, false);
+  }
+}
+
+function ygWireAdmin() {
+  if (ygWired) return;
+  ygWired = true;
+
+  $("yangon-camera-form").addEventListener("submit", ygSubmitCamera);
+  $("yangon-reset-camera").addEventListener("click", ygResetCameraForm);
+  $("yangon-township-form").addEventListener("submit", ygAddTownship);
+  $("yangon-area-form").addEventListener("submit", ygAddArea);
+  $("yangon-history-load").addEventListener("click", ygLoadHistory);
+  $("yangon-history-township").addEventListener("change", ygPopulateHistoryCameras);
+  $("yangon-township-filter").addEventListener("change", async () => {
+    ygFitPending = true;
+    await ygRefresh();
+  });
+  $("yangon-refresh").addEventListener("click", async () => {
+    ygFitPending = true;
+    await ygRefresh();
+  });
+
+  $("yangon-camera-admin-table").addEventListener("click", async (event) => {
+    const edit = event.target.closest("[data-yangon-edit]");
+    const locate = event.target.closest("[data-yangon-locate]");
+    const del = event.target.closest("[data-yangon-delete]");
+    if (edit) return ygFillCameraForm(edit.dataset.yangonEdit);
+    if (del) return ygDeleteCamera(del.dataset.yangonDelete);
+    if (locate) {
+      const cameraId = locate.dataset.yangonLocate;
+      const camera = (ygConfig?.cameras || []).find((item) => String(item.camera_id) === cameraId);
+      if (camera && ygMap) {
+        ygMap.setView([Number(camera.latitude), Number(camera.longitude)], 16);
+        const marker = ygMarkers.get(cameraId);
+        if (marker) marker.openPopup();
+      }
+    }
+  });
+
+  $("yangon-township-manager").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-remove-township]");
+    if (btn) ygRemoveTownship(btn.dataset.removeTownship);
+  });
+  $("yangon-area-manager").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-remove-area]");
+    if (btn) ygRemoveArea(btn.dataset.removeArea);
+  });
+}
+
+async function ygInitDashboard() {
+  ygWireAdmin();
+  try {
+    await ygLoadConfig();
+    await ygRefresh();
+    await ygLoadHistory();
+  } catch (err) {
+    ygStatusError(err.message);
+  }
+}
+
 /* ---------------- Boot ---------------- */
 
 /* Role-separated dashboard functions:
@@ -496,7 +1199,17 @@ async function boot() {
   badge.textContent = `${SESSION.username} · ${SESSION.role}`;
   badge.dataset.role = SESSION.role;
   applyGates();
+  $("dash-start-capture").addEventListener("click", startLiveCapture);
+  $("dash-stop-capture").addEventListener("click", stopLiveCapture);
+  setInterval(refreshLive, 2000);
+  setInterval(ygRefresh, 2000);
+  await refreshLive();
   await loadDashboard();
+  try {
+    await ygInitDashboard();
+  } catch (err) {
+    ygStatusError(err.message);
+  }
 }
 
 $("login-form").addEventListener("submit", async (e) => {

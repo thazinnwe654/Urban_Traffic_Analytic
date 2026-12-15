@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Urban Traffic Analytics</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -44,6 +45,9 @@
       <span id="report-time" class="muted"></span>
       <span id="health-dot" class="dot" title="API health"></span>
       <span id="user-badge" class="badge user-badge">–</span>
+      <a href="#yangon-map-card" class="btn-ghost">Yangon GPS Map</a>
+      <a href="/map.html" class="btn-ghost">Live Map</a>
+      <a href="/camera.html" class="btn-ghost">Camera</a>
       <button id="logout-btn" class="btn-ghost" type="button">Sign out</button>
     </div>
   </header>
@@ -56,6 +60,153 @@
       <div class="card kpi"><span class="kpi-label">Gold Records</span><span class="kpi-value" id="kpi-records">–</span><span class="kpi-hint" id="kpi-records-hint"></span></div>
       <div class="card kpi"><span class="kpi-label">Peak Throughput</span><span class="kpi-value" id="kpi-throughput">–</span><span class="kpi-hint">records/sec</span></div>
       <div class="card kpi"><span class="kpi-label">Ingestion p95</span><span class="kpi-value" id="kpi-p95">–</span><span class="kpi-hint">seconds / file</span></div>
+    </section>
+
+    <section class="card live-strip" id="live-strip">
+      <div class="card-head">
+        <h2>Live Camera Capture</h2>
+        <span class="card-sub"><span id="dash-live-dot" class="dot"></span> <span id="dash-live-state">checking…</span></span>
+      </div>
+      <div class="capture-controls">
+        <button id="dash-start-capture" class="btn-primary" type="button">Start live capture</button>
+        <button id="dash-stop-capture" class="btn-danger" type="button" disabled>Stop capture</button>
+        <span id="dash-live-detail" class="muted"></span>
+      </div>
+      <div class="live-kpis">
+        <div class="live-kpi"><span>Active</span><strong id="dash-live-active">–</strong></div>
+        <div class="live-kpi"><span>Count in</span><strong id="dash-live-in">–</strong></div>
+        <div class="live-kpi"><span>Occupancy</span><strong id="dash-live-occ">–</strong></div>
+        <div class="live-kpi"><span>Avg speed</span><strong id="dash-live-speed">–</strong></div>
+        <div class="live-kpi"><span>Congestion</span><strong id="dash-live-cong">–</strong></div>
+        <img id="dash-live-thumb" class="live-thumb hidden" alt="Latest camera snapshot" />
+      </div>
+    </section>
+
+    <section class="card" id="yangon-map-card">
+      <div class="card-head">
+        <h2>Yangon Live Traffic Monitoring Map</h2>
+        <span class="card-sub"><span id="yangon-map-dot" class="dot"></span> <span id="yangon-map-status">loading…</span></span>
+      </div>
+      <div class="yangon-toolbar">
+        <label for="yangon-township-filter">Township</label>
+        <select id="yangon-township-filter"></select>
+        <button id="yangon-refresh" class="btn-ghost" type="button">Refresh</button>
+        <span id="yangon-map-meta" class="muted"></span>
+      </div>
+      <div class="yangon-map-wrap">
+        <div id="yangon-map" class="yangon-map" role="application" aria-label="Yangon live traffic monitoring map"></div>
+        <div class="yangon-legend" id="yangon-legend" aria-label="Map legend">
+          <span><i class="legend-dot green"></i>Free traffic</span>
+          <span><i class="legend-dot yellow"></i>Heavy traffic</span>
+          <span><i class="legend-dot red"></i>Jammed traffic</span>
+          <span><i class="legend-dot gray"></i>Camera offline / no data</span>
+        </div>
+      </div>
+      <p class="yangon-note" id="yangon-empty-note">
+        No traffic cameras are registered yet. An administrator must add each camera with its
+        verified installation coordinates — no camera GPS locations are pre-filled or invented.
+      </p>
+      <p class="yangon-note muted">
+        Default center: Yangon, Myanmar · 16.8661, 96.1951 · WGS84 (EPSG:4326) decimal degrees ·
+        timezone Asia/Yangon
+      </p>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Traffic Statistics by Township</h2>
+          <span class="card-sub">Asia/Yangon · missing data ≠ zero traffic</span>
+        </div>
+        <div id="yangon-township-table" class="table-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Traffic Statistics by Camera</h2>
+          <span class="card-sub">latest record per registered camera</span>
+        </div>
+        <div id="yangon-camera-table" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <section class="card" id="yangon-history-card">
+      <div class="card-head">
+        <h2>Yangon Traffic History</h2>
+        <span class="card-sub">existing camera JSONL records · timestamps shown in Asia/Yangon</span>
+      </div>
+      <div class="yangon-toolbar">
+        <label for="yangon-history-township">Township</label>
+        <select id="yangon-history-township"></select>
+        <label for="yangon-history-camera">Camera</label>
+        <select id="yangon-history-camera"></select>
+        <label for="yangon-history-date">Date</label>
+        <input id="yangon-history-date" type="date" />
+        <label for="yangon-history-start">From</label>
+        <input id="yangon-history-start" type="time" value="00:00" />
+        <label for="yangon-history-end">To</label>
+        <input id="yangon-history-end" type="time" value="23:59" />
+        <button id="yangon-history-load" class="btn-primary" type="button">Load history</button>
+      </div>
+      <div id="yangon-history-chart" class="chart"></div>
+      <div id="yangon-history-table" class="table-wrap"></div>
+    </section>
+
+    <section class="card" id="yangon-admin-card" data-min-role="admin">
+      <div class="card-head">
+        <h2>Camera Location Management</h2>
+        <span class="card-sub">admin only · register verified WGS84 coordinates manually</span>
+      </div>
+      <div class="admin-grid">
+        <form id="yangon-camera-form" class="admin-form yangon-form" autocomplete="off">
+          <h3 id="yangon-form-title">Register camera</h3>
+          <label for="yangon-camera-id">Camera ID</label>
+          <input id="yangon-camera-id" required maxlength="64" placeholder="e.g. 0 — must match telemetry cam ID" />
+          <label for="yangon-camera-name">Camera name</label>
+          <input id="yangon-camera-name" required maxlength="80" placeholder="e.g. Sule Pagoda northbound" />
+          <label for="yangon-form-township">Township</label>
+          <select id="yangon-form-township"></select>
+          <label for="yangon-form-area">Location category</label>
+          <select id="yangon-form-area"></select>
+          <label for="yangon-road-name">Road name</label>
+          <input id="yangon-road-name" maxlength="120" placeholder="e.g. Maha Bandula Road" />
+          <div class="yangon-coord-row">
+            <div>
+              <label for="yangon-camera-lat">Latitude (decimal)</label>
+              <input id="yangon-camera-lat" type="number" step="any" min="-90" max="90" required placeholder="16.8661" />
+            </div>
+            <div>
+              <label for="yangon-camera-lon">Longitude (decimal)</label>
+              <input id="yangon-camera-lon" type="number" step="any" min="-180" max="180" required placeholder="96.1951" />
+            </div>
+          </div>
+          <label class="check-row"><input id="yangon-camera-enabled" type="checkbox" checked /> Enabled</label>
+          <div class="yangon-form-actions">
+            <button id="yangon-save-camera" type="submit" class="btn-primary">Save camera</button>
+            <button id="yangon-reset-camera" type="button" class="btn-ghost">Clear</button>
+          </div>
+          <p id="yangon-admin-msg" class="admin-msg" role="status"></p>
+          <p class="yangon-note">Tip: click the map to copy a point into the latitude / longitude fields.</p>
+        </form>
+        <div>
+          <div id="yangon-camera-admin-table" class="table-wrap"></div>
+          <h3 class="yangon-subhead">Townships</h3>
+          <div id="yangon-township-manager" class="chip-list"></div>
+          <form id="yangon-township-form" class="yangon-inline-form">
+            <input id="yangon-new-township" maxlength="80" placeholder="Add township" required />
+            <button type="submit" class="btn-ghost">Add township</button>
+          </form>
+          <h3 class="yangon-subhead">Location categories</h3>
+          <div id="yangon-area-manager" class="chip-list"></div>
+          <form id="yangon-area-form" class="yangon-inline-form">
+            <input id="yangon-new-area" maxlength="80" placeholder="Add location category" required />
+            <button type="submit" class="btn-ghost">Add category</button>
+          </form>
+        </div>
+      </div>
+      <p class="yangon-note">
+        Coordinates are stored in WGS84 decimal degrees. Only enter verified installation
+        coordinates; do not assume every camera has an onboard GPS receiver.
+      </p>
     </section>
 
     <section class="grid-2">
@@ -156,6 +307,7 @@
     <span class="muted">roles: <code>viewer</code> <code>/api/viewer/*</code> · <code>analyst</code> <code>/api/analyst/*</code> · <code>admin</code> <code>/api/admin/*</code></span>
   </footer>
 
+  <script src="vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
